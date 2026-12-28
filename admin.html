@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CLAM ETB - Agent Admin</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  body { background:#050814; color:#fff; padding-bottom:100px; overflow-x:hidden; min-height:100vh; }
+  body::before { content:''; position:fixed; top:-120px; left:-100px; width:420px; height:420px; background:radial-gradient(circle,#10b98155,transparent 70%); filter:blur(90px); pointer-events:none; z-index:0; animation:float 8s ease-in-out infinite; }
+  body::after { content:''; position:fixed; bottom:40px; right:-120px; width:380px; height:380px; background:radial-gradient(circle,#3b82f655,transparent 70%); filter:blur(90px); pointer-events:none; z-index:0; animation:float 10s ease-in-out infinite reverse; }
+  @keyframes float { 0%,100%{transform:translate(0,0)} 50%{transform:translate(25px,-25px)} }
+  .container { position:relative; z-index:1; max-width:500px; margin:0 auto; }
+
+  .topbar { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; background:rgba(10,10,20,.85); backdrop-filter:blur(20px); border-bottom:1px solid rgba(255,255,255,.08); position:sticky; top:0; z-index:50; }
+  .logo { font-size:18px; font-weight:900; background:linear-gradient(135deg,#10b981,#3b82f6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .badge-agent { background:linear-gradient(145deg,#10b981,#059669); color:#001a0f; padding:6px 12px; border-radius:12px; font-size:11px; font-weight:900; }
+
+  .tab { display:none; animation:fadeIn .35s cubic-bezier(.34,1.56,.64,1); }
+  .tab.active { display:block; }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:translateY(0)} }
+
+  .hero { margin:16px; padding:24px; border-radius:28px; background:linear-gradient(135deg,#0f2a1a,#0a0a1e); border:1px solid rgba(16,185,129,.35); box-shadow:0 24px 60px rgba(0,0,0,.85); position:relative; overflow:hidden; }
+  .hero::before { content:''; position:absolute; top:-60px; right:-60px; width:220px; height:220px; background:radial-gradient(circle,#10b98155,transparent 70%); border-radius:50%; }
+  .hero .lbl { color:#94a3b8; font-size:12px; text-transform:uppercase; letter-spacing:2px; font-weight:700; }
+  .hero .amt { font-size:52px; font-weight:900; color:#10b981; text-shadow:0 0 34px #10b98190; margin-top:8px; }
+  .hero .amt small { font-size:18px; color:#94a3b8; }
+  .hero .name { color:#60a5fa; font-size:13px; margin-top:8px; font-weight:700; }
+
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 16px 16px; }
+  .stat { background:linear-gradient(145deg,#141a2e,#0a0a1e); border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:16px; box-shadow:0 12px 30px rgba(0,0,0,.7); text-align:center; }
+  .stat .ico { font-size:28px; }
+  .stat .val { font-size:20px; font-weight:900; color:#fbbf24; margin-top:6px; }
+  .stat .lbl { color:#94a3b8; font-size:11px; text-transform:uppercase; margin-top:4px; font-weight:700; }
+
+  .sec-title { margin:22px 18px 12px; font-size:15px; font-weight:900; display:flex; align-items:center; gap:8px; }
+  .sec-title::before { content:''; width:4px; height:18px; background:linear-gradient(#10b981,#3b82f6); border-radius:4px; }
+
+  .tx-item { margin:0 16px 10px; padding:14px; background:linear-gradient(145deg,#141a2e,#0a0a1e); border-radius:16px; border:1px solid rgba(255,255,255,.08); }
+  .tx-item .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .tx-item .l { font-size:13px; font-weight:800; }
+  .tx-item .a { font-weight:900; font-size:15px; color:#fbbf24; }
+  .tx-item .ref { color:#94a3b8; font-size:11px; }
+  .tx-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .tx-btn { padding:10px; border-radius:12px; font-weight:900; font-size:12px; cursor:pointer; border:none; }
+  .tx-btn.approve { background:linear-gradient(145deg,#10b981,#059669); color:#001a0f; }
+  .tx-btn.reject { background:linear-gradient(145deg,#ef4444,#dc2626); color:#fff; }
+  .empty { color:#64748b; text-align:center; padding:20px; font-size:13px; }
+
+  .user-item { margin:0 16px 10px; padding:14px; background:linear-gradient(145deg,#141a2e,#0a0a1e); border-radius:16px; border:1px solid rgba(255,255,255,.08); display:flex; justify-content:space-between; align-items:center; }
+  .user-item .nm { font-weight:800; font-size:14px; }
+  .user-item .sub { color:#94a3b8; font-size:11px; margin-top:2px; }
+  .user-item .bal { color:#fbbf24; font-weight:900; }
+
+  .page-header { padding:20px; display:flex; align-items:center; gap:12px; }
+  .page-header .back { width:42px; height:42px; border-radius:14px; background:linear-gradient(145deg,#1a1a2e,#0a0a16); border:1px solid rgba(255,255,255,.12); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px; }
+  .page-header h2 { font-size:20px; font-weight:900; }
+
+  .field { margin:0 16px 14px; }
+  .field label { color:#94a3b8; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:8px; }
+  .field input, .field textarea { width:100%; background:linear-gradient(145deg,#0a0a1e,#050510); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:16px; color:#fff; font-size:15px; font-weight:700; outline:none; box-shadow:inset 0 4px 12px rgba(0,0,0,.9); }
+
+  .btn { width:calc(100% - 32px); margin:18px 16px; border:none; padding:18px; border-radius:18px; font-size:16px; font-weight:900; cursor:pointer; background:linear-gradient(145deg,#10b981,#059669); color:#001a0f; box-shadow:0 14px 34px rgba(16,185,129,.45); }
+
+  .msg-item { margin:0 16px 10px; padding:14px; background:linear-gradient(145deg,#141a2e,#0a0a1e); border-radius:16px; border:1px solid rgba(255,255,255,.08); }
+  .msg-item .u { color:#60a5fa; font-size:12px; font-weight:800; }
+  .msg-item .m { font-size:13px; margin:6px 0; line-height:1.4; }
+  .msg-item textarea { width:100%; background:#0a0a1e; border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:10px; color:#fff; font-size:13px; margin-top:6px; }
+  .msg-item button { margin-top:8px; width:100%; padding:10px; border-radius:12px; background:linear-gradient(145deg,#8b5cf6,#7c3aed); color:#fff; border:none; font-weight:900; cursor:pointer; }
+
+  .nav { position:fixed; bottom:12px; left:12px; right:12px; max-width:500px; margin:0 auto; height:74px; background:rgba(12,12,22,.94); backdrop-filter:blur(22px); border-radius:26px; border:1px solid rgba(255,255,255,.1); display:flex; justify-content:space-around; align-items:center; box-shadow:0 18px 44px rgba(0,0,0,.85); z-index:100; }
+  .nv { display:flex; flex-direction:column; align-items:center; gap:4px; color:#64748b; font-size:10px; font-weight:800; cursor:pointer; padding:10px 12px; border-radius:16px; transition:all .25s; }
+  .nv .ni { font-size:22px; }
+  .nv.active { color:#10b981; background:linear-gradient(145deg,rgba(16,185,129,.18),rgba(16,185,129,.05)); }
+
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; align-items:center; justify-content:center; z-index:999; padding:24px; }
+  .modal-bg.show { display:flex; }
+  .modal { background:linear-gradient(145deg,#1a1a2e,#0a0a16); border:1px solid rgba(255,255,255,.15); border-radius:22px; padding:24px; max-width:320px; width:100%; text-align:center; }
+  .modal p { font-size:14px; line-height:1.5; margin-bottom:18px; white-space:pre-line; }
+  .modal button { background:linear-gradient(145deg,#10b981,#059669); border:none; color:#001a0f; padding:13px 28px; border-radius:14px; font-weight:900; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="topbar">
+  <div class="logo">💼 CLAM ETB - Agent</div>
+  <div class="badge-agent" id="agentBadge">Agent</div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="tab active">
+  <div class="hero">
+    <div class="lbl">Working Balance</div>
+    <div class="amt" id="heroBal">0<small> ETB</small></div>
+    <div class="name" id="heroName">Agent</div>
+  </div>
+  <div class="grid">
+    <div class="stat"><div class="ico">📥</div><div class="val" id="statDep">0</div><div class="lbl">Deposits</div></div>
+    <div class="stat"><div class="ico">📤</div><div class="val" id="statWd">0</div><div class="lbl">Withdrawals</div></div>
+    <div class="stat"><div class="ico">💵</div><div class="val" id="statComm">0</div><div class="lbl">Commission</div></div>
+    <div class="stat"><div class="ico">⏳</div><div class="val" id="statPend">0</div><div class="lbl">Pending</div></div>
+  </div>
+  <div class="sec-title">⏳ Pending Transactions</div>
+  <div id="pendingList"><div class="empty">እስካሁን ምንም ጥያቄ የለም</div></div>
+</div>
+
+<!-- USERS -->
+<div id="users" class="tab">
+  <div class="page-header">
+    <div class="back" onclick="showTab('home', 'navHome')">←</div>
+    <h2>👥 Users</h2>
+  </div>
+  <div class="field">
+    <label>Search by User ID</label>
+    <input type="text" id="userSearch" placeholder="CL123456" oninput="searchUsers()">
+  </div>
+  <div id="userList"><div class="empty">ፈልገው...</div></div>
+</div>
+
+<!-- SUPPORT -->
+<div id="support" class="tab">
+  <div class="page-header">
+    <div class="back" onclick="showTab('home', 'navHome')">←</div>
+    <h2>📩 Support</h2>
+  </div>
+  <div id="msgList"><div class="empty">እስካሁን ምንም መልእክት የለም</div></div>
+</div>
+
+</div>
+
+<div class="nav">
+  <div class="nv active" onclick="showTab('home', this)" id="navHome"><div class="ni">🏠</div>Home</div>
+  <div class="nv" onclick="showTab('users', this)" id="navUsers"><div class="ni">👥</div>Users</div>
+  <div class="nv" onclick="showTab('support', this)" id="navSup"><div class="ni">💬</div>Support</div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal"><p id="modalText"></p><button onclick="closeModal()">OK</button></div>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+try { tg.expand(); tg.ready(); } catch(e) {}
+
+const API_URL = "https://clam-etb-production.up.railway.app";
+let agent = null;
+let allUsers = [];
+
+function notify(msg) {
+  try { if (tg && tg.showAlert) { tg.showAlert(msg); return; } } catch(e) {}
+  document.getElementById('modalText').textContent = msg;
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal() { document.getElementById('modalBg').classList.remove('show'); }
+
+async function api(path, method="GET", body=null) {
+  try {
+    const opts = { method, headers: {"Content-Type":"application/json"} };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API_URL + path, opts);
+    return await res.json();
+  } catch(e) { console.log("API error:", e); return null; }
+}
+
+async function loadDashboard() {
+  const tgId = tg.initDataUnsafe?.user?.id || 0;
+  if (!tgId) return;
+  const data = await api(`/api/admin/${tgId}/dashboard`);
+  if (!data || data.error) { notify("❌ Unauthorized"); return; }
+  agent = data.agent;
+  updateUI();
+  renderPending(data.pending_transactions);
+}
+
+function updateUI() {
+  if (!agent) return;
+  document.getElementById('heroBal').innerHTML = agent.working_balance.toFixed(2) + '<small> ETB</small>';
+  document.getElementById('heroName').textContent = agent.name + " (@" + agent.username + ")";
+  document.getElementById('agentBadge').textContent = agent.name;
+  document.getElementById('statDep').textContent = agent.total_approved_deposits.toFixed(2);
+  document.getElementById('statWd').textContent = agent.total_approved_withdrawals.toFixed(2);
+  document.getElementById('statComm').textContent = agent.commission_earned.toFixed(2);
+}
+
+function renderPending(txs) {
+  const el = document.getElementById('pendingList');
+  if (!txs || txs.length === 0) {
+    el.innerHTML = '<div class="empty">እስካሁን ምንም ጥያቄ የለም</div>';
+    return;
+  }
+  document.getElementById('statPend').textContent = txs.length;
+  el.innerHTML = txs.map(t => `
+    <div class="tx-item">
+      <div class="row">
+        <div>
+          <div class="l">${t.type === 'deposit' ? '💵 Deposit' : '💸 Withdraw'}</div>
+          <div class="ref">${t.ref} · User ${t.user_tg_id}</div>
+        </div>
+        <div class="a">${t.amount.toFixed(2)} ETB</div>
+      </div>
+      <div class="tx-actions">
+        <button class="tx-btn approve" onclick="approveTx(${t.id})">✅ Approve</button>
+        <button class="tx-btn reject" onclick="rejectTx(${t.id})">❌ Reject</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function approveTx(tid) {
+  const result = await api("/api/admin/approve", "POST", {
+    agent_tg_id: agent.tg_id, transaction_id: tid
+  });
+  if (result && result.ok) {
+    notify("✅ Transaction approved!");
+    loadDashboard();
+  } else {
+    notify("❌ " + (result?.error || "Error"));
+  }
+}
+
+async function rejectTx(tid) {
+  const result = await api("/api/admin/reject", "POST", {
+    agent_tg_id: agent.tg_id, transaction_id: tid
+  });
+  if (result && result.ok) {
+    notify("❌ Transaction rejected");
+    loadDashboard();
+  } else {
+    notify("❌ " + (result?.error || "Error"));
+  }
+}
+
+async function loadUsers() {
+  const data = await api("/api/owner/users");
+  if (data && Array.isArray(data)) {
+    allUsers = data;
+    searchUsers();
+  }
+}
+
+function searchUsers() {
+  const q = document.getElementById('userSearch').value.toUpperCase();
+  const list = allUsers.filter(u => 
+    (u.user_id || "").toUpperCase().includes(q) ||
+    (u.first_name || "").toUpperCase().includes(q) ||
+    (u.username || "").toUpperCase().includes(q)
+  );
+  const el = document.getElementById('userList');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty">ተጠቃሚ አልተገኘም</div>';
+    return;
+  }
+  el.innerHTML = list.slice(0, 30).map(u => `
+    <div class="user-item">
+      <div>
+        <div class="nm">${u.first_name} (@${u.username || 'N/A'})</div>
+        <div class="sub">ID: ${u.user_id} · ${u.status}</div>
+      </div>
+      <div class="bal">${u.balance.toFixed(2)} ETB</div>
+    </div>
+  `).join('');
+}
+
+async function loadMessages() {
+  const data = await api("/api/support/list");
+  const el = document.getElementById('msgList');
+  if (!data || data.length === 0) {
+    el.innerHTML = '<div class="empty">እስካሁን ምንም መልእክት የለም</div>';
+    return;
+  }
+  el.innerHTML = data.map(m => `
+    <div class="msg-item">
+      <div class="u">User ID: ${m.user_tg_id}</div>
+      <div class="m">${m.message}</div>
+      <textarea id="reply_${m.id}" placeholder="Reply..."></textarea>
+      <button onclick="replyMsg(${m.id})">📤 ምላሽ ላክ</button>
+    </div>
+  `).join('');
+}
+
+async function replyMsg(mid) {
+  const txt = document.getElementById('reply_' + mid).value;
+  if (!txt) return;
+  const result = await api("/api/support/reply", "POST", { message_id: mid, reply: txt });
+  if (result && result.ok) {
+    notify("✅ Reply sent");
+    loadMessages();
+  }
+}
+
+function showTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nv').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else {
+    const map = {home:'navHome', users:'navUsers', support:'navSup'};
+    if (map[id]) document.getElementById(map[id]).classList.add('active');
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+  if (id === 'users') loadUsers();
+  if (id === 'support') loadMessages();
+}
+
+loadDashboard();
+setInterval(loadDashboard, 10000);
+</script>
+</body>
+</html>
